@@ -1,0 +1,56 @@
+name: boardgames
+
+services:
+  db:
+    container_name: baza
+    build: db/
+    env_file: db.env
+    networks:
+      - games_mreza
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+    restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  wp:
+    container_name: sajt
+    build: wp/
+    env_file: wp.env
+    networks:
+      - games_mreza
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - wp:/var/www/html/
+    ports:
+      - "8000:80"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80 || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+    restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+networks:
+  games_mreza:
+
+volumes:
+  wp:
+  mysql:
